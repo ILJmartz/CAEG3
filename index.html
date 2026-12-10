@@ -438,13 +438,44 @@ body{color:var(--on);background-color:var(--sky);background-image:radial-gradien
   .trees .pz-barco-extra{display:none;}
 }
 
+/* ---------- abertura da aba Início: a paisagem do Rio como palco de rolagem ----------
+   A seção é alta (190svh) e o quadro fica preso na tela enquanto ela passa.
+   O JavaScript lê o quanto da seção já foi rolado (0 a 1) e escreve as posições:
+   1) o texto de abertura sobe e some; 2) a paisagem sobe do pé da tela e os planos se
+   separam em profundidade (o fundo emerge por trás da frente); 3) o "CAEG" gigante sobe
+   por trás dos morros; 4) o bondinho anda pelo cabo e, no escuro, as luzes da cidade
+   se acendem. No fim o quadro solta e as notícias vêm logo abaixo (a areia já tem a cor delas). */
+.palco{position:relative;height:190svh;margin-top:calc(-1 * var(--barra,72px));}
+.palco-pin{position:sticky;top:0;height:100svh;overflow:hidden;background:radial-gradient(900px 420px at 88% 8%,var(--glow),transparent 70%);}
+.palco-foto{position:absolute;left:0;right:0;top:0;bottom:110px;z-index:0;pointer-events:none;background-image:var(--f1);background-repeat:no-repeat;background-size:cover;background-position:72% 30%;
+  opacity:var(--foto-op);filter:var(--foto-filter);will-change:transform;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 40%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 40%,transparent 100%);}
+.palco-meio{position:absolute;left:0;right:0;bottom:120px;z-index:1;text-align:center;pointer-events:none;will-change:transform,opacity;opacity:0;}
+.palco-legenda{margin:0 0 .2em;font-size:.78rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--on-2);}
+.palco-marca{display:block;margin:0;font-family:var(--display);font-weight:900;font-size:clamp(6rem,25vw,25rem);line-height:.78;letter-spacing:-.02em;color:var(--palco-marca,#8F969F);white-space:nowrap;}
+:root[data-tema="claro"] .palco-marca{--palco-marca:#2B3036;}
+.palco-paisagem.trees{position:absolute;left:0;bottom:0;z-index:2;margin:0;height:176px;overflow:visible;
+  width:calc(100% / var(--k,1));transform:scale(var(--k,1));transform-origin:0 100%;will-change:transform;}
+.palco-paisagem.trees svg{overflow:visible;}
+.palco-texto{position:relative;z-index:3;padding-top:calc(var(--barra,72px) + 44px);will-change:transform,opacity;}
+.pz-cam{will-change:transform;}
+.palco .pz-noite{opacity:var(--noite,1);}
+:root[data-tema="claro"] .palco .pz-noite{opacity:0;}
+@media (max-width:759px){
+  .palco{height:170svh;}
+  .palco-texto{padding-top:calc(var(--barra,120px) + 24px);}
+  .palco-meio{bottom:90px;}
+  .palco-legenda{font-size:.62rem;letter-spacing:.16em;}
+  .palco-marca{font-size:31vw;}
+}
+
 /* ---------- efeitos (só dois, discretos) ---------- */
 /* 1. cartões levantam um pouco ao passar o mouse */
 .ncard,.pcard,.ecard,.mcard{transition:transform .25s ease,border-color .25s ease;}
 .ncard:hover,.pcard:hover,.ecard:hover,.mcard:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22);}
 :root[data-tema="claro"] .ncard:hover,:root[data-tema="claro"] .pcard:hover,:root[data-tema="claro"] .ecard:hover,:root[data-tema="claro"] .mcard:hover{border-color:rgba(17,20,24,.2);}
 /* 2. cartões aparecem suavemente quando entram na tela */
-.aparece{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease;}
+.aparece{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0) * 70ms);}
 .aparece.visivel{opacity:1;transform:none;}
 /* troca de tema: um único esmaecimento da página inteira (sem o "quadrado" da paisagem no meio da troca) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:ease;}
@@ -824,7 +855,8 @@ function pill(label, kind, onClick, href){
   else { props.type = 'button'; props.onclick = onClick; }
   return h(href ? 'a' : 'button', props, h('span', {}, label), icon('arrow'));
 }
-function arvores(){
+function arvores(modo){
+  var palco = modo === 'palco';
   /* Vista do Aterro do Flamengo olhando para o sul, com a geografia na ordem real:
      à esquerda o Pão de Açúcar com o Morro da Urca à frente e à direita dele (bondinho saindo da Urca:
      um trecho sobe ao Pão de Açúcar e o outro desce à Praia Vermelha, entre os dois morros);
@@ -946,6 +978,8 @@ function arvores(){
   function bez(p, t){ var u = 1 - t; return [u * u * p[0] + 2 * u * t * p[2] + t * t * p[4], u * u * p[1] + 2 * u * t * p[3] + t * t * p[5]]; }
   function cabine(id, pontos, dur, ida){
     var corpo = '<path class="pz-cabo" d="M0,0 V4"/><rect class="pz-cabine" x="-4" y="4" width="8" height="6" rx="1.2"/>';
+    /* no palco da aba Início quem move o bondinho é a rolagem (posição escrita pelo JavaScript) */
+    if (palco){ var p0 = bez(pontos, ida ? 0 : 1); return '<g class="pz-bonde" data-trecho="' + id + '" data-ida="' + (ida ? 1 : 0) + '" transform="translate(' + n(p0[0]) + ',' + n(p0[1]) + ')">' + corpo + '</g>'; }
     if (reduzir){ var e = bez(pontos, ida ? .35 : .65); return '<g transform="translate(' + n(e[0]) + ',' + n(e[1]) + ')">' + corpo + '</g>'; }
     return '<g>' + corpo + '<animateMotion dur="' + dur + 's" repeatCount="indefinite" calcMode="linear" keyPoints="' +
       (ida ? '0;1;1;0;0' : '1;0;0;1;1') + '" keyTimes="0;.42;.5;.92;1"><mpath href="#' + id + '" xlink:href="#' + id + '"/></animateMotion></g>';
@@ -1051,16 +1085,23 @@ function arvores(){
     '<svg x="97%" style="overflow:visible" class="pz-fgv"><g class="pz-fgv-g"><g class="pz-reflexo" mask="url(#pz-m-reflexo)" transform="translate(0,268) scale(1,-1)">' +
       '<rect class="pz-vidro" x="52" y="55" width="46" height="80"/><rect class="pz-branco" x="0" y="80" width="62" height="55"/></g></g></svg>';
 
+  /* no palco, cada plano fica num grupo próprio (data-cam) para a rolagem mover em profundidade */
+  function cam(nome, conteudo){ return palco ? '<g class="pz-cam" data-cam="' + nome + '">' + conteudo + '</g>' : conteudo; }
   d.innerHTML = '<svg focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' + defs +
-    '<rect width="100%" height="' + A + '" fill="url(#pz-serra)"/>' + corcovado +
-    '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-predios)"/></g>' + predioFgv +
-    '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-orla)"/>' +
-      '<rect class="pz-praia" x="0" y="134.5" width="100%" height="2.5"/></g>' + paoUrca +
-    '<rect class="pz-agua" x="0" y="137" width="100%" height="' + (A - 137) + '"/>' +
-    '<rect x="0" y="137" width="100%" height="' + (A - 137) + '" fill="url(#pz-ondas)"/>' +
-    '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-postes)"/></g>' +
-    reflexos + barcos +
-    '<rect width="100%" height="' + A + '" fill="url(#pz-areia)"/></svg>';
+    cam('longe', '<rect width="100%" height="' + A + '" fill="url(#pz-serra)"/>') +
+    cam('meio', corcovado + '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-predios)"/></g>' + predioFgv) +
+    cam('orla', '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-orla)"/>' +
+      '<rect class="pz-praia" x="0" y="134.5" width="100%" height="2.5"/></g>') +
+    cam('morros', paoUrca) +
+    cam('agua', '<rect class="pz-agua" x="0" y="137" width="100%" height="' + (A - 137) + '"/>' +
+      '<rect x="0" y="137" width="100%" height="' + (A - 137) + '" fill="url(#pz-ondas)"/>' +
+      '<g mask="url(#pz-m-boca)"><rect width="100%" height="' + A + '" fill="url(#pz-postes)"/></g>' +
+      reflexos + barcos) +
+    /* a areia tem a cor da seção seguinte e, no palco, um "avental" dessa cor por baixo:
+       quando ela sobe no fim da abertura, cobre a tela e emenda com as notícias sem costura */
+    cam('areia', '<rect width="100%" height="' + A + '" fill="url(#pz-areia)"/>' +
+      (palco ? '<rect class="pz-frente" x="0" y="' + (A - 1) + '" width="100%" height="4000"/>' : '')) + '</svg>';
+  if (palco){ d.pzBez = bez; d.pzTrechos = { 'pz-trecho-praia': trechoPraia, 'pz-trecho-pao': trechoPao }; }
   return d;
 }
 function secao(){
@@ -1116,8 +1157,16 @@ function noticiaEl(n){
 }
 function viewInicio(){
   var v = h('div', { class: 'view', 'data-fundo': 'inicio' });
-  v.append(h('section', { class: 'hero hero-home' },
-    h('div', { class: 'container' },
+  var paisagem = arvores('palco');
+  paisagem.classList.add('palco-paisagem');
+  v.append(h('section', { class: 'palco', 'aria-label': 'Abertura do CAEG' },
+    h('div', { class: 'palco-pin' },
+    h('div', { class: 'palco-foto', 'aria-hidden': 'true' }),
+    h('div', { class: 'palco-meio', 'aria-hidden': 'true' },
+      h('p', { class: 'palco-legenda' }, 'Centro Acadêmico Eugênio Gudin · FGV'),
+      h('p', { class: 'palco-marca' }, 'CAEG')),
+    paisagem,
+    h('div', { class: 'palco-texto hero-home' }, h('div', { class: 'container' },
       h('img', { class: 'hero-logo', src: LOGO, alt: 'Logo do Centro Acadêmico Eugênio Gudin' }),
       h('div', { class: 'hero-text' },
         h('h1', { class: 'hero-title' },
@@ -1128,8 +1177,7 @@ function viewInicio(){
             var alvo = document.getElementById('noticias');
             if (alvo) alvo.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
           }),
-          pill('Ver produtos', 'line', function(){ go('produtos'); })))),
-    arvores()));
+          pill('Ver produtos', 'line', function(){ go('produtos'); }))))))));
   var ns = lista(CONTEUDO.noticias);
   var corpo;
   if (!ns.length) corpo = vazio('Ainda não há notícias. Volte em breve.');
@@ -1401,11 +1449,15 @@ function efeitos(v){
         observador.unobserve(e.target);
         e.target.classList.add('visivel');
         var el = e.target;
-        setTimeout(function(){ el.classList.remove('aparece', 'visivel'); }, 700);
+        setTimeout(function(){ el.classList.remove('aparece', 'visivel'); el.style.removeProperty('--i'); }, 1100);
       });
     }, { rootMargin: '0px 0px -5% 0px' });
   }
-  Array.prototype.forEach.call(v.querySelectorAll('.ncard, .pcard, .ecard, .mcard'), function(el){
+  var irmao = 0, pai = null;
+  Array.prototype.forEach.call(v.querySelectorAll('.light .eyebrow, .light .h2, .ncard, .pcard, .ecard, .mcard'), function(el){
+    /* cartões de uma mesma grade entram em sequência, até 3 por vez */
+    if (el.parentNode !== pai){ pai = el.parentNode; irmao = 0; }
+    el.style.setProperty('--i', irmao++ % 3);
     el.classList.add('aparece');
     observador.observe(el);
   });
@@ -1463,6 +1515,100 @@ function reagirOvo(e, card){
   }
 }
 
+/* ---------- abertura de rolagem da aba Início ----------
+   Um único laço de requestAnimationFrame. A cada quadro ele lê quanto da seção .palco
+   já foi rolado (p, de 0 a 1) e escreve só transformações e opacidades (nada que
+   obrigue o navegador a recalcular o layout, para não travar).
+   Cada movimento é uma "janela" de p, escrita uma vez aqui:
+     0.00-0.35  o texto de abertura sobe e some
+     0.00-0.70  a paisagem sobe do pé da tela e os planos de trás emergem atrás dos da frente
+     0.05-0.60  no escuro, as luzes da cidade, dos postes e do Cristo se acendem
+     0.05-0.90  o bondinho sobe da Urca ao Pão de Açúcar (o outro desce)
+     0.25-0.75  o CAEG gigante sobe por trás dos morros
+     0.50-0.80  a legenda aparece
+     0.80-1.00  o quadro fica parado; depois ele solta e as notícias sobem logo atrás
+   Com "reduzir movimento" o mapeamento continua (quem move é a barra de rolagem),
+   só sem a suavização. */
+var JANELAS = { texto: [0, .35], sobe: [0, .7], luz: [.05, .6], bonde: [.05, .9], praia: [.1, .8], marca: [.25, .75], legenda: [.5, .8] };
+/* quanto cada plano começa afundado (em unidades do desenho); ele emerge conforme a paisagem sobe */
+var PLANOS = { longe: 34, meio: 24, orla: 14, morros: 7, agua: 0, areia: 0 };
+var palcoLaco = 0;
+function lim(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+function faixa(v, j){ return lim((v - j[0]) / (j[1] - j[0])); }
+function suave(t){ return t * t * (3 - 2 * t); }
+function saidaCubica(t){ return 1 - Math.pow(1 - t, 3); }
+function medirBarra(){
+  var b = document.querySelector('.topbar');
+  if (b) document.documentElement.style.setProperty('--barra', Math.round(b.offsetHeight) + 'px');
+}
+function iniciarPalco(v){
+  if (palcoLaco){ cancelAnimationFrame(palcoLaco); palcoLaco = 0; }
+  var sec = v.querySelector('.palco');
+  if (!sec) return;
+  medirBarra();
+  var pin = sec.querySelector('.palco-pin'), pais = sec.querySelector('.palco-paisagem');
+  var texto = sec.querySelector('.palco-texto'), foto = sec.querySelector('.palco-foto');
+  var meio = sec.querySelector('.palco-meio'), marca = sec.querySelector('.palco-marca'), legenda = sec.querySelector('.palco-legenda');
+  var planos = {};
+  Array.prototype.forEach.call(sec.querySelectorAll('[data-cam]'), function(g){ planos[g.getAttribute('data-cam')] = g; });
+  var bondes = Array.prototype.map.call(sec.querySelectorAll('.pz-bonde'), function(g){
+    return { g: g, pts: pais.pzTrechos[g.getAttribute('data-trecho')], ida: g.getAttribute('data-ida') === '1', pao: g.getAttribute('data-trecho') === 'pz-trecho-pao' };
+  });
+  var atual = -1, medida = '', K = 1, celular = false;
+  /* tamanho da paisagem: só muda quando a janela muda de tamanho (aí sim recalcula o layout) */
+  function medir(vh, vw){
+    celular = vw < 760;
+    K = celular ? Math.min(1.25, Math.max(1, vh * .3 / 176)) : Math.max(1, Math.min(2.6, vh * .42 / 176, vw / 780));
+    K = Math.round(K * 100) / 100;
+    pais.style.setProperty('--k', K);
+    meio.style.bottom = Math.round((celular ? 118 : 74) * K) + 'px';
+  }
+  function desenhar(p, vh){
+    var s = suave(faixa(p, JANELAS.sobe));
+    /* a paisagem começa com ~30% da altura abaixo da tela e sobe até o lugar */
+    var desce = (1 - s) * 176 * K * (celular ? .2 : .3);
+    pais.style.transform = 'translate3d(0,' + desce.toFixed(1) + 'px,0) scale(' + K + ')';
+    for (var nome in PLANOS){
+      var g = planos[nome]; if (!g || !PLANOS[nome]) continue;
+      g.style.transform = 'translate(0,' + (PLANOS[nome] * (1 - s)).toFixed(2) + 'px)';
+    }
+    var t = suave(faixa(p, JANELAS.texto));
+    texto.style.opacity = (1 - t).toFixed(3);
+    texto.style.transform = 'translate3d(0,' + (-t * 10).toFixed(2) + 'vh,0)';
+    texto.style.visibility = t > .995 ? 'hidden' : '';
+    foto.style.transform = 'translate3d(0,' + (-p * 6).toFixed(2) + 'vh,0)';
+    var m = saidaCubica(faixa(p, JANELAS.marca)), l = saidaCubica(faixa(p, JANELAS.legenda));
+    meio.style.opacity = m.toFixed(3);
+    meio.style.transform = 'translate3d(0,' + ((1 - m) * 22).toFixed(2) + 'vh,0)';
+    marca.style.letterSpacing = (.18 - .2 * m).toFixed(3) + 'em';
+    marca.style.filter = m < .98 ? 'blur(' + ((1 - m) * 8).toFixed(1) + 'px)' : '';
+    legenda.style.opacity = l.toFixed(3);
+    pin.style.setProperty('--noite', (.3 + .7 * suave(faixa(p, JANELAS.luz))).toFixed(3));
+    var tPao = suave(faixa(p, JANELAS.bonde)), tPraia = suave(faixa(p, JANELAS.praia));
+    bondes.forEach(function(b){
+      var tt = b.pao ? tPao : tPraia; if (!b.ida) tt = 1 - tt;
+      var e = pais.pzBez(b.pts, tt);
+      b.g.setAttribute('transform', 'translate(' + e[0].toFixed(2) + ',' + e[1].toFixed(2) + ')');
+    });
+  }
+  function quadro(){
+    if (!sec.isConnected){ palcoLaco = 0; return; }
+    palcoLaco = requestAnimationFrame(quadro);
+    var vh = window.innerHeight, vw = pin.clientWidth, r = sec.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > vh + 50) return;
+    var tam = vw + 'x' + vh, mudou = tam !== medida;
+    if (mudou){ medida = tam; medir(vh, vw); }
+    var alvo = lim(-r.top / Math.max(1, r.height - vh));
+    var p = (reduzir || atual < 0) ? alvo : atual + (alvo - atual) * .3;
+    if (Math.abs(alvo - p) < .001) p = alvo;
+    if (p === atual && !mudou) return;
+    atual = p;
+    desenhar(p, vh);
+  }
+  quadro();
+}
+window.addEventListener('resize', medirBarra);
+
 /* ---------- montagem ---------- */
 function render(){
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
@@ -1470,6 +1616,7 @@ function render(){
   });
   var v = route === 'drive' ? viewDrive() : route === 'produtos' ? viewProdutos() : route === 'calendario' ? viewCalendario() : route === 'quem' ? viewQuem() : viewInicio();
   $app.replaceChildren(v);
+  iniciarPalco(v);
   efeitos(v);
   ovoDePascoa(v);
 }
